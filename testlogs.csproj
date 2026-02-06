@@ -37,13 +37,17 @@
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Class1.cs" />
-    <Compile Include="lis\DiscordRPC.cs" />
-    <Compile Include="lis\LogTools.cs" />
-    <Compile Include="lis\NamedPipeClientStream.cs" />
-    <Compile Include="lis\NamedPipeException.cs" />
-    <Compile Include="lis\PayLoad.cs" />
+    <Compile Include="GameToRPCHandler\GameInfo.cs" />
+    <Compile Include="GameToRPCHandler\PreviousDay.cs" />
+    <Compile Include="PrefenceController.cs" />
+    <Compile Include="Start.cs" />
+    <Compile Include="RPC\DiscordRPC.cs" />
+    <Compile Include="utils\LogTools.cs" />
+    <Compile Include="RPC\NamedPipeClientStream.cs" />
+    <Compile Include="RPC\NamedPipeException.cs" />
+    <Compile Include="RPC\PayLoad.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="utils\XMLWork.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="0Harmony, Version=1.0.9.1, Culture=neutral, processorArchitecture=MSIL">
@@ -81,6 +85,9 @@
     <Reference Include="UnityEngine.UI">
       <HintPath>lis\UnityEngine.UI.dll</HintPath>
     </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="todo.txt" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

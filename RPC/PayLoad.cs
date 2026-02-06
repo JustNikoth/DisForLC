@@ -2,7 +2,7 @@
 using System.IO;
 using System.Text;
 
-namespace DiscordRPC.PayLoad
+namespace DisForLС.PayLoad
 {
     //command
     public class PayLoad

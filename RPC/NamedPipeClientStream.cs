@@ -65,7 +65,8 @@ namespace Lachee.IO
 		~NamedPipeClientStream()
 		{
 			Dispose(false);
-		}
+            Native.FreeLibrary(Native.loadedLib);
+        }
 
 		protected override void Dispose(bool disposing)
 		{
@@ -73,10 +74,10 @@ namespace Lachee.IO
 			if (!_isDisposed)
 			{
 				if (ptr == IntPtr.Zero) return;
-				Disconnect();
-				Native.DestroyClient(ptr);
-				_isDisposed = true;
-			}
+                //Native.Close(ptr);
+                //Native.DestroyClient(ptr);
+                _isDisposed = true;
+            }
 		}
 
 		private static string FormatPipe(string server, string pipeName)
@@ -106,15 +107,6 @@ namespace Lachee.IO
 			int code = Native.Open(ptr, PipeName);
 			if (!IsConnected)  throw new NamedPipeOpenException(code);
 			
-		}
-
-		/// <summary>
-		/// Closes the named pipe already opened.
-		/// </summary>
-		public void Disconnect()
-		{
-			if(ptr != IntPtr.Zero)
-				Native.Close(ptr);
 		}
 		#endregion
 
@@ -199,11 +191,6 @@ namespace Lachee.IO
 				//Finally, before exiting the try catch, free the memory we assigned.
 				Marshal.FreeHGlobal(buffptr);
 			}
-		}
-
-		public static void Unload()
-		{
-			Native.FreeLibrary(Native.loadedLib);
 		}
 
 		#region unsupported

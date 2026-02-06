@@ -1,6 +1,7 @@
 ﻿using System;
+using UnityEngine;
 
-namespace DiscordRPC.LogTools
+namespace DisForLС.LogTools
 {
     public enum LogLevel
     {
@@ -56,7 +57,39 @@ namespace DiscordRPC.LogTools
                 System.IO.File.AppendAllText(File, "\r\nERR : " + (args.Length > 0 ? string.Format(message, args) : message));
         }
 
+        public static void ErrorBeforeInit(string path, string message)
+        {
+            object benjamin = new object();
+            lock (benjamin)
+                System.IO.File.AppendAllText(path + "Error.txt", "\r\nError: " + message);
+            UnityEngine.Debug.Log("[DisForLC] Error: " + message);
+        }
     }
+    public class DefaultLogger : ILogger
+    {
+        public DefaultLogger() { }
+        public DefaultLogger(LogLevel level) => Level = level;
+        public LogLevel Level { get; set; }
+        public void Trace(string message, params object[] args)
+        {
+            if (Level > LogLevel.Trace) return;
+            UnityEngine.Debug.Log("[DisForLC] Trace: " + message);
+        }
+        public void Info(string message, params object[] args)
+        {
+            if (Level > LogLevel.Info) return;
+            UnityEngine.Debug.Log("[DisForLC] Info: " + message);
+        }
+        public void Warning(string message, params object[] args)
+        {
+            if (Level > LogLevel.Warns) return;
+            UnityEngine.Debug.Log("[DisForLC] Warn: " + message);
+        }
+        public void Error(string message, params object[] args) => 
+            UnityEngine.Debug.Log("[DisForLC] Error: " + message);
+    }
+
+    [Obsolete]
     public class ConsoleLogger : ILogger
     {
         public LogLevel Level { get; set; }

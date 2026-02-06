@@ -1,5 +1,5 @@
-﻿using DiscordRPC.LogTools;
-using DiscordRPC.PayLoad;
+﻿using DisForLС.LogTools;
+using DisForLС.PayLoad;
 using Lachee.IO;
 using System;
 using System.Collections.Generic;
@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 
-namespace DiscordRPC
+namespace DisForLС
 {
     public class ConThings
     {
@@ -25,9 +25,6 @@ namespace DiscordRPC
         {
             if (logger == null) Logger = new NullLogger();
             else Logger = logger;
-            //Logger = new FileLogger("B:\\loggiest.txt", 0);
-            //Logger = new ConsoleLogger(0);
-            //Logger = new NullLogger();
             processID = Process.GetCurrentProcess().Id;
             handedPipe = new PipeHandler() { logger = Logger, nativeDllPath = nativeDllPath };
         }
@@ -40,7 +37,7 @@ namespace DiscordRPC
         public void SetPrefence(PayLoad.Activity prefence) 
         {
             if (prefence == null) prefence = new PayLoad.Activity() { state = "nullobj" };
-            Logger.Info("adding command");
+            Logger.Trace("sending message to Discord");
             if(handedPipe.isDisposed)
             {
                 Logger.Error("too late, be-be-be");
@@ -104,7 +101,7 @@ namespace DiscordRPC
                     } while (!stream.IsConnected);
                     isClosed = false;
                 }
-                logger.Info("connected to {0}", pipename);
+                logger.Trace("connected to {0}", pipename);
             }
             catch (FileNotFoundException fe)
             {
@@ -131,6 +128,7 @@ namespace DiscordRPC
                         Dispose();
                         return false;
                     }
+                    logger.Info("connection with discord is enstablished");
                     return true;
                 }
                 else
@@ -167,7 +165,7 @@ namespace DiscordRPC
                             if (item.ReadStream(ms))
                             {
                                 rep = new Response(item.Massage, item.Opcode);
-                                logger.Info("mess from dis contained :D");
+                                logger.Trace("mess from dis contained :D");
                                 return true;
                             }
                             else
@@ -196,8 +194,8 @@ namespace DiscordRPC
                 Response rep = null;
                 if (ReadInstantReply(ref rep, true))
                 {
-                    logger.Info("reading reply with opcode {0}", rep.opcode);
-                    logger.Trace("mes from dis: {0}", rep.GetRawMess);
+                    logger.Trace("reading reply with opcode {0}", rep.opcode);
+                    //logger.Trace("mes from dis: {0}", rep.GetRawMess);
                     switch (rep.opcode)
                     {
                         case Opcode.Frame:
@@ -243,7 +241,8 @@ namespace DiscordRPC
         public void ProcessCommand(PayLoad.PayLoad command)
         {
             string message = command.Serialize();
-            logger.Trace("sending this shit: {0}", message);
+            //logger.Trace("sending this shit: {0}", message);
+            logger.Trace("sending to discord a message");
             PipeFrame frame = new PipeFrame(Opcode.Frame, message);
             try
             {
@@ -252,7 +251,7 @@ namespace DiscordRPC
             }
             catch (Exception e)
             {
-                logger.Warning("something bad happend during snding payload: {0}", e.Message);
+                logger.Warning("something bad happend during sanding payload: {0}", e.Message);
             }
             
         }
@@ -320,14 +319,14 @@ namespace DiscordRPC
                 }
             }finally{
                 isClosed = true;
+                logger.Info("pipeHandler disposed");
             }
         }
         public void Dispose()
         {
             Close();
             isDisposed = true;
-            NamedPipeClientStream.Unload();
-            logger.Info("pipe handler disposed");
+            stream.Dispose();
         }
         private class DisDisposed : Exception
         {
