@@ -1,4 +1,5 @@
-﻿using DisForLС.LogTools;
+﻿using DiscordRPC.RPC;
+using DisForLС.LogTools;
 using DisForLС.PayLoad;
 using Lachee.IO;
 using System;
@@ -74,10 +75,10 @@ namespace DisForLС
         #endregion
 
         #region Connection
-        private static IEnumerable<string> GetWin(int itr) { yield return $"discord-ipc-{itr}"; }
         private bool Connect(int startPipe = 0)
         {
-            foreach (string pipename in Enumerable.Range(startPipe, 10).SelectMany(GetWin))
+            stream = new NamedPipeClientStream(nativeDllPath);
+            foreach (string pipename in PipeLocation.GetPipes())
             {
                 if (AttemptConnect(pipename))
                 {
@@ -92,9 +93,8 @@ namespace DisForLС
             {
                 lock (l_stream)
                 {
-                    stream = new NamedPipeClientStream(".", pipename, nativeDllPath);
                     logger.Trace("trying pipe {0}", pipename);
-                    stream.Connect();
+                    stream.Connect(".", pipename);
                     do
                     {
                         Thread.Sleep(10);
@@ -324,9 +324,10 @@ namespace DisForLС
         }
         public void Dispose()
         {
+            isClosed = false;
+            stream.ManualDispose();
             Close();
             isDisposed = true;
-            stream.Dispose();
         }
         private class DisDisposed : Exception
         {

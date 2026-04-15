@@ -43,7 +43,7 @@ namespace Lachee.IO
 		/// <summary>
 		/// The pipe name for this client.
 		/// </summary>
-		public string PipeName { get; }
+		public string PipeName { get; private set; }
 		
 		/// <summary>Prefix to prepend to all pipe names.</summary>
 		private static readonly string s_pipePrefix = Path.Combine(Path.GetTempPath(), "CoreFxPipe_");
@@ -54,29 +54,40 @@ namespace Lachee.IO
 		/// </summary>
 		/// <param name="server">The remote to connect too</param>
 		/// <param name="pipeName">The name of the pipe that will be connected too.</param>
-		public NamedPipeClientStream(string server, string pipeName, string nativeDllPath)
+		public NamedPipeClientStream(string nativeDllPath)
 		{
 			Native.DefineDelegates(nativeDllPath);
 			ptr = Native.CreateClient();
-			PipeName = FormatPipe(server, pipeName);
 			//Console.WriteLine("Created new NamedPipeClientStream '{0}' => '{1}'", pipeName, PipeName);
 		}
 		
 		~NamedPipeClientStream()
 		{
 			Dispose(false);
-            Native.FreeLibrary(Native.loadedLib);
+        }
+
+		internal void ManualDispose()
+        {
+            Dispose(false);
         }
 
 		protected override void Dispose(bool disposing)
 		{
-			base.Dispose(disposing);
-			if (!_isDisposed)
+			try
 			{
-				if (ptr == IntPtr.Zero) return;
-                //Native.Close(ptr);
-                //Native.DestroyClient(ptr);
-                _isDisposed = true;
+				base.Dispose(disposing);
+				if (!_isDisposed)
+				{
+					if (ptr == IntPtr.Zero) return;
+					Native.Close(ptr);
+					Native.DestroyClient(ptr);
+					_isDisposed = true;
+				}
+			}
+			catch (Exception) { }
+			finally
+			{
+                Native.FreeLibrary(Native.loadedLib);
             }
 		}
 
@@ -102,11 +113,20 @@ namespace Lachee.IO
 		/// Attempts to open a named pipe.
 		/// </summary>
 		/// <param name="name">The name of the pipe</param>
-		public void Connect()
+		public void Connect(string server, string pipeName)
 		{
-			int code = Native.Open(ptr, PipeName);
+            PipeName = FormatPipe(server, pipeName);
+            int code = Native.Open(ptr, PipeName);
 			if (!IsConnected)  throw new NamedPipeOpenException(code);
 			
+		}
+		public override void Close()
+		{
+			if (!_isDisposed)
+			{
+				if (ptr == IntPtr.Zero) return;
+				Native.Close(ptr);
+			}
 		}
 		#endregion
 
@@ -230,8 +250,10 @@ namespace Lachee.IO
             #region kernels
             [DllImport("kernel32.dll", SetLastError = true)]
 			public static extern IntPtr LoadLibrary(string lib);
+
 			[DllImport("kernel32.dll", SetLastError = true)]
 			public static extern IntPtr FreeLibrary(IntPtr module);
+
 			[DllImport("kernel32.dll", SetLastError = true)]
 			public static extern IntPtr GetProcAddress(IntPtr module, string proc);
             #endregion
@@ -241,19 +263,19 @@ namespace Lachee.IO
 			public delegate void destroyClient(IntPtr client);
 			public delegate bool isConnected([MarshalAs(UnmanagedType.SysInt)] IntPtr client);
 			public delegate int open(IntPtr client, [MarshalAs(UnmanagedType.LPStr)] string pipename);
-			public delegate void close(IntPtr client);
 			public delegate int readWriteFrame(IntPtr client, IntPtr buffer, int length);
 
 			public static createClient CreateClient;
 			public static destroyClient DestroyClient;
 			public static isConnected IsConnected;
 			public static open Open;
-			public static close Close;
+			public static destroyClient Close;
 			public static readWriteFrame ReadFrame;
 			public static readWriteFrame WriteFrame;
 			#endregion
 			private static bool defined = false;
-			public static IntPtr loadedLib;
+			private static IntPtr _loadedLib;
+			public static IntPtr loadedLib => _loadedLib;
 
             private static Delegate GetMethodPtr(IntPtr module, string name, Type t)
 			{
@@ -268,18 +290,18 @@ namespace Lachee.IO
 			{
 				if (defined) return;
 				if (!File.Exists(nativeDllPath)) throw new FileNotFoundException("NativeNamedPipe.dll");
-				loadedLib = LoadLibrary(nativeDllPath);
-				if (loadedLib == IntPtr.Zero)
+				_loadedLib = LoadLibrary(nativeDllPath);
+				if (_loadedLib == IntPtr.Zero)
 				{
 					throw new NamedPipeNativeDelegatesException("lib");
 				}
-				CreateClient = (createClient)GetMethodPtr(loadedLib, "createClient", typeof(createClient));
-				DestroyClient = (destroyClient)GetMethodPtr(loadedLib, "destroyClient", typeof(destroyClient));
-				IsConnected = (isConnected)GetMethodPtr(loadedLib, "isConnected", typeof(isConnected));
-				Open = (open)GetMethodPtr(loadedLib, "open", typeof(open));
-				Close = (close)GetMethodPtr(loadedLib, "close", typeof(close));
-				ReadFrame = (readWriteFrame)GetMethodPtr(loadedLib, "readFrame", typeof(readWriteFrame));
-				WriteFrame = (readWriteFrame)GetMethodPtr(loadedLib, "writeFrame", typeof(readWriteFrame));
+				CreateClient = (createClient)GetMethodPtr(_loadedLib, "createClient", typeof(createClient));
+				DestroyClient = (destroyClient)GetMethodPtr(_loadedLib, "destroyClient", typeof(destroyClient));
+				IsConnected = (isConnected)GetMethodPtr(_loadedLib, "isConnected", typeof(isConnected));
+				Open = (open)GetMethodPtr(_loadedLib, "open", typeof(open));
+				Close = (destroyClient)GetMethodPtr(_loadedLib, "close", typeof(destroyClient));
+				ReadFrame = (readWriteFrame)GetMethodPtr(_loadedLib, "readFrame", typeof(readWriteFrame));
+				WriteFrame = (readWriteFrame)GetMethodPtr(_loadedLib, "writeFrame", typeof(readWriteFrame));
 				defined = true;
 			}
 

@@ -18,7 +18,7 @@ namespace DisForLС
         {
             PresenceController._instance = new PresenceController();
             if (!PresenceController._instance.presenceInit()) {
-                PresenceController.logger.Info("DisForLC mod wasnt inited");
+                PresenceController.logger.Info("DisForLC mod initialization failed");
                 PresenceController._instance.Close(); 
                 return; 
             }
@@ -84,20 +84,11 @@ namespace DisForLС
 
             #region Hooks
             storedFI[0] = Traverse.Create(CreatureOverloadManager.instance).Field("qliphothOverloadGauge");
-            Notice.instance.Observe("OnAgentDead", new EventHooker() { EventHookerDelegate = () => PresenceController.GI.deadAgents++ });
-            Notice.instance.Observe("OnAgentPanic", new EventHooker() { EventHookerDelegate = () => PresenceController.GI.panicAgents += 1 });
-            Notice.instance.Observe("OnAgentPanicReturn", new EventHooker() { EventHookerDelegate = () => PresenceController.GI.panicAgents -= 1 });
+            Notice.instance.Observe("OnAgentDead", delegate(object[] _){ PresenceController.GI.deadAgents++; });
+            Notice.instance.Observe("OnAgentPanic", delegate (object[] _) { PresenceController.GI.panicAgents += 1; });
+            Notice.instance.Observe("OnAgentPanicReturn", delegate (object[] _) { PresenceController.GI.panicAgents -= 1; });
             #endregion
             PresenceController.logger.Trace("Inited");
-        }
-
-        class EventHooker : IObserver
-        {
-            public Action EventHookerDelegate;
-            public void OnNotice(string notice, params object[] obj)
-            {
-                EventHookerDelegate();
-            }
         }
 
         #region Patches
@@ -173,6 +164,7 @@ namespace DisForLС
         {
             try
             {
+
                 PresenceController._instance.Close();
             }
             catch (Exception) { }

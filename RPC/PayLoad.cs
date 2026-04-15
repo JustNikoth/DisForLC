@@ -336,11 +336,11 @@ namespace DisForLС.PayLoad
         public bool ReadStream(Stream stream)
         {
             uint op;
-            if (!TryReadInfo(stream, out op))
+            if (!TryReadUInt(stream, out op))
                 return false;
 
             uint len;
-            if (!TryReadInfo(stream, out len))
+            if (!TryReadUInt(stream, out len))
                 return false;
 
             Data = new byte[len];
@@ -351,7 +351,7 @@ namespace DisForLС.PayLoad
             
         }
 
-        private bool TryReadInfo(Stream stream, out uint value)
+        private bool TryReadUInt(Stream stream, out uint value)
         {
             byte[] bytes = new byte[4];
             int cnt = stream.Read(bytes, 0, bytes.Length);
